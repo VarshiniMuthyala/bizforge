@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Sentiment Analysis - BizForge{% endblock %}
+
+{% block content %}
+<section style="padding: var(--space-12) 0;">
+    <div class="container" style="max-width: 900px;">
+        <div class="text-center mb-8">
+            <h1 style="font-size: var(--font-size-4xl); margin-bottom: var(--space-4);">
+                <span style="font-size: 2.5rem; margin-right: var(--space-2);">📊</span>
+                Sentiment Analyzer
+            </h1>
+            <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary);">
+                Predict audience reactions and optimize your messaging
+            </p>
+        </div>
+
+        <!-- Input Form -->
+        <div class="card mb-8">
+            <form id="sentimentForm">
+                <div class="form-group">
+                    <label for="text" class="form-label">Text to Analyze</label>
+                    <textarea id="text" class="form-textarea" rows="6"
+                        placeholder="Enter your tagline, message, or content..." required></textarea>
+                    <small style="color: var(--color-text-tertiary); font-size: var(--font-size-sm);">
+                        Analyze taglines, social posts, product descriptions, or any marketing copy
+                    </small>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                    Analyze Sentiment
+                </button>
+            </form>
+        </div>
+
+        <!-- Results -->
+        <div id="results" style="display: none;">
+            <h2 class="mb-6">Analysis Results</h2>
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    if (!requireAuth()) {
+        // Will redirect to login
+    }
+
+    document.getElementById('sentimentForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const text = document.getElementById('text').value;
+
+        const resultsDiv = document.getElementById('results');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // Show loading
+        resultsDiv.style.display = 'block';
+        showLoading(resultsContainer);
+
+        try {
+            const data = await api.analyzeSentiment(text);
+
+            if (data.error) {
+                throw new Error(data.error);
+            }
+
+            const sentiment = data.sentiment || 'neutral';
+            const score = (data.score || 0.5) * 100;
+
+            // Determine color and emoji
+            let color, emoji, message;
+            if (sentiment === 'positive' || sentiment.includes('positive')) {
+                color = 'var(--color-success)';
+                emoji = '😊';
+                message = 'Your message has a positive tone! Great for engaging audiences.';
+            } else if (sentiment === 'negative' || sentiment.includes('negative')) {
+                color = 'var(--color-error)';
+                emoji = '😟';
+                message = 'Your message has a negative tone. Consider rephrasing for better impact.';
+            } else {
+                color = 'var(--color-warning)';
+                emoji = '😐';
+                message = 'Your message has a neutral tone. Add more emotion to engage your audience.';
+            }
+
+            // Display results
+            resultsContainer.innerHTML = `
+            <div class="card animate-fade-in" style="text-align: center;">
+                <div style="font-size: 5rem; margin-bottom: var(--space-4);">${emoji}</div>
+                
+                <h3 style="font-size: var(--font-size-3xl); color: ${color}; margin-bottom: var(--space-4); text-transform: capitalize;">
+                    ${sentiment}
+                </h3>
+                
+                <div style="margin-bottom: var(--space-6);">
+                    <div style="background-color: var(--color-bg-tertiary); height: 20px; border-radius: var(--radius-full); overflow: hidden; margin-bottom: var(--space-2);">
+                        <div style="width: ${score}%; height: 100%; background: linear-gradient(90deg, ${color}, ${color}); transition: width 1s ease;"></div>
+                    </div>
+                    <p style="color: var(--color-text-secondary); font-size: var(--font-size-lg); font-weight: 600;">
+                        Confidence: ${score.toFixed(1)}%
+                    </p>
+                </div>
+                
+                <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary); margin-bottom: var(--space-6);">
+                    ${message}
+                </p>
+                
+                <div style="background-color: var(--color-bg-tertiary); padding: var(--space-4); border-radius: var(--radius-md); margin-bottom: var(--space-6); text-align: left;">
+                    <p style="color: var(--color-text-tertiary); font-size: var(--font-size-sm); margin-bottom: var(--space-2);">
+                        Analyzed Text:
+                    </p>
+                    <p style="color: var(--color-text-primary); font-style: italic;">
+                        "${text}"
+                    </p>
+                </div>
+                
+                <button onclick="saveAnalysis()" class="btn btn-primary">Save Analysis</button>
+            </div>
+        `;
+
+            // Store for saving
+            window.currentAnalysis = JSON.stringify({ text, sentiment, score: data.score });
+
+            showToast('Sentiment analyzed!', 'success');
+        } catch (error) {
+            resultsContainer.innerHTML = `<p class="text-center text-error">${error.message}</p>`;
+            showToast(error.message, 'error');
+        }
+    });
+
+    async function saveAnalysis() {
+        try {
+            await api.saveItem('sentiment', window.currentAnalysis);
+            showToast('Analysis saved!', 'success');
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+</script>
+{% endblock %}

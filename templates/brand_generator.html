@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Brand Name Generator - BizForge{% endblock %}
+
+{% block content %}
+<section style="padding: var(--space-12) 0;">
+    <div class="container" style="max-width: 900px;">
+        <div class="text-center mb-8">
+            <h1 style="font-size: var(--font-size-4xl); margin-bottom: var(--space-4);">
+                <span style="font-size: 2.5rem; margin-right: var(--space-2);">✨</span>
+                Brand Name Generator
+            </h1>
+            <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary);">
+                AI-powered brand names that capture your vision
+            </p>
+        </div>
+
+        <!-- Input Form -->
+        <div class="card mb-8">
+            <form id="brandForm">
+                <div class="form-group">
+                    <label for="industry" class="form-label">Industry / Niche</label>
+                    <input type="text" id="industry" class="form-input"
+                        placeholder="e.g., Tech Startup, Coffee Shop, Fitness App" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="keywords" class="form-label">Keywords & Values</label>
+                    <input type="text" id="keywords" class="form-input"
+                        placeholder="e.g., innovation, sustainability, community" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="style" class="form-label">Style</label>
+                    <select id="style" class="form-select">
+                        <option value="modern">Modern & Sleek</option>
+                        <option value="playful">Playful & Fun</option>
+                        <option value="professional">Professional & Corporate</option>
+                        <option value="creative">Creative & Artistic</option>
+                        <option value="tech">Tech & Futuristic</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                    Generate Brand Names
+                </button>
+            </form>
+        </div>
+
+        <!-- Results -->
+        <div id="results" style="display: none;">
+            <h2 class="mb-6">Generated Names</h2>
+            <div id="resultsContainer" class="grid grid-cols-1" style="gap: var(--space-4);"></div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    if (!requireAuth()) {
+        // Will redirect to login
+    }
+
+    document.getElementById('brandForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const industry = document.getElementById('industry').value;
+        const keywords = document.getElementById('keywords').value;
+        const style = document.getElementById('style').value;
+
+        const resultsDiv = document.getElementById('results');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // Show loading
+        resultsDiv.style.display = 'block';
+        showLoading(resultsContainer);
+
+        try {
+            const data = await api.generateBrand(industry, keywords, style);
+
+            if (data.error) {
+                throw new Error(data.error);
+            }
+
+            // Display results
+            resultsContainer.innerHTML = '';
+            const names = data.names || [];
+
+            if (names.length === 0) {
+                resultsContainer.innerHTML = '<p class="text-center">No names generated. Please try again.</p>';
+                return;
+            }
+
+            names.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card animate-fade-in';
+                card.style.animationDelay = `${index * 0.1}s`;
+                card.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 style="font-size: var(--font-size-2xl); color: var(--color-accent-primary); margin-bottom: var(--space-2);">
+                            ${item.name || item}
+                        </h3>
+                        <p style="color: var(--color-text-secondary);">
+                            ${item.description || 'Creative brand name'}
+                        </p>
+                    </div>
+                    <button onclick="saveItem('brand_name', '${item.name || item}')" class="btn btn-outline">
+                        Save
+                    </button>
+                </div>
+            `;
+                resultsContainer.appendChild(card);
+            });
+
+            showToast('Brand names generated!', 'success');
+        } catch (error) {
+            resultsContainer.innerHTML = `<p class="text-center text-error">${error.message}</p>`;
+            showToast(error.message, 'error');
+        }
+    });
+
+    async function saveItem(type, content) {
+        try {
+            await api.saveItem(type, content);
+            showToast('Saved!', 'success');
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+</script>
+{% endblock %}

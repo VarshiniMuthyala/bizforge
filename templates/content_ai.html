@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Content AI - BizForge{% endblock %}
+
+{% block content %}
+<section style="padding: var(--space-12) 0;">
+    <div class="container" style="max-width: 900px;">
+        <div class="text-center mb-8">
+            <h1 style="font-size: var(--font-size-4xl); margin-bottom: var(--space-4);">
+                <span style="font-size: 2.5rem; margin-right: var(--space-2);">📝</span>
+                Content AI Studio
+            </h1>
+            <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary);">
+                Generate marketing content that converts
+            </p>
+        </div>
+
+        <!-- Input Form -->
+        <div class="card mb-8">
+            <form id="contentForm">
+                <div class="form-group">
+                    <label for="contentType" class="form-label">Content Type</label>
+                    <select id="contentType" class="form-select" required>
+                        <option value="tagline">Tagline / Slogan</option>
+                        <option value="description">Product Description</option>
+                        <option value="social">Social Media Posts</option>
+                        <option value="email">Marketing Email</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="brandName" class="form-label">Brand Name</label>
+                    <input type="text" id="brandName" class="form-input" placeholder="Your brand name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="topic" class="form-label">Topic / Product</label>
+                    <input type="text" id="topic" class="form-input" placeholder="What are you promoting?" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="tone" class="form-label">Tone</label>
+                    <select id="tone" class="form-select">
+                        <option value="professional">Professional</option>
+                        <option value="casual">Casual & Friendly</option>
+                        <option value="enthusiastic">Enthusiastic</option>
+                        <option value="authoritative">Authoritative</option>
+                        <option value="playful">Playful</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                    Generate Content
+                </button>
+            </form>
+        </div>
+
+        <!-- Results -->
+        <div id="results" style="display: none;">
+            <h2 class="mb-6">Generated Content</h2>
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    if (!requireAuth()) {
+        // Will redirect to login
+    }
+
+    document.getElementById('contentForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const contentType = document.getElementById('contentType').value;
+        const brandName = document.getElementById('brandName').value;
+        const topic = document.getElementById('topic').value;
+        const tone = document.getElementById('tone').value;
+
+        const resultsDiv = document.getElementById('results');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // Show loading
+        resultsDiv.style.display = 'block';
+        showLoading(resultsContainer);
+
+        try {
+            const data = await api.generateContent(contentType, brandName, topic, tone);
+
+            if (data.error) {
+                throw new Error(data.error);
+            }
+
+            // Display results
+            resultsContainer.innerHTML = `
+            <div class="card animate-fade-in">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="card-title" style="color: var(--color-accent-primary); margin: 0;">
+                        ${contentType.charAt(0).toUpperCase() + contentType.slice(1)}
+                    </h3>
+                    <button onclick="copyContent()" class="btn btn-outline btn-sm">Copy</button>
+                </div>
+                
+                <div id="generatedContent" style="background-color: var(--color-bg-tertiary); padding: var(--space-4); border-radius: var(--radius-md); white-space: pre-wrap; line-height: 1.8; color: var(--color-text-primary);">
+                    ${data.content}
+                </div>
+                
+                <div class="flex gap-4 mt-6">
+                    <button onclick="saveContent()" class="btn btn-primary">Save Content</button>
+                    <button onclick="regenerate()" class="btn btn-secondary">Regenerate</button>
+                </div>
+            </div>
+        `;
+
+            // Store for saving
+            window.currentContent = data.content;
+            window.currentContentType = contentType;
+
+            showToast('Content generated!', 'success');
+        } catch (error) {
+            resultsContainer.innerHTML = `<p class="text-center text-error">${error.message}</p>`;
+            showToast(error.message, 'error');
+        }
+    });
+
+    function copyContent() {
+        const content = document.getElementById('generatedContent').textContent;
+        navigator.clipboard.writeText(content);
+        showToast('Copied to clipboard!', 'success');
+    }
+
+    async function saveContent() {
+        try {
+            await api.saveItem('content', window.currentContent, JSON.stringify({ type: window.currentContentType }));
+            showToast('Content saved!', 'success');
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+
+    function regenerate() {
+        document.getElementById('contentForm').dispatchEvent(new Event('submit'));
+    }
+</script>
+{% endblock %}

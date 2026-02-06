@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Items - BizForge{% endblock %}
+
+{% block content %}
+<section style="padding: var(--space-12) 0; min-height: 80vh;">
+    <div class="container">
+        <div class="text-center mb-8">
+            <h1 style="font-size: var(--font-size-4xl); margin-bottom: var(--space-4);">
+                <span style="font-size: 2.5rem; margin-right: var(--space-2);">💾</span>
+                Saved Items
+            </h1>
+            <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary);">
+                Your saved brand names, logos, content, and analyses
+            </p>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex justify-center gap-4 mb-8" style="flex-wrap: wrap;">
+            <button onclick="filterItems('all')" class="btn btn-outline" id="filter-all">All</button>
+            <button onclick="filterItems('brand_name')" class="btn btn-outline" id="filter-brand_name">Brand
+                Names</button>
+            <button onclick="filterItems('logo')" class="btn btn-outline" id="filter-logo">Logos</button>
+            <button onclick="filterItems('content')" class="btn btn-outline" id="filter-content">Content</button>
+            <button onclick="filterItems('sentiment')" class="btn btn-outline" id="filter-sentiment">Sentiment</button>
+        </div>
+
+        <!-- Items Container -->
+        <div id="itemsContainer" class="grid grid-cols-1" style="gap: var(--space-4);"></div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    if (!requireAuth()) {
+        // Will redirect to login
+    }
+
+    let allItems = [];
+    let currentFilter = 'all';
+
+    // Load items on page load
+    document.addEventListener('DOMContentLoaded', loadItems);
+
+    async function loadItems() {
+        const container = document.getElementById('itemsContainer');
+        showLoading(container);
+
+        try {
+            allItems = await api.getSavedItems();
+            displayItems();
+        } catch (error) {
+            container.innerHTML = `<p class="text-center text-error">${error.message}</p>`;
+            showToast(error.message, 'error');
+        }
+    }
+
+    function displayItems() {
+        const container = document.getElementById('itemsContainer');
+
+        // Filter items
+        const filteredItems = currentFilter === 'all'
+            ? allItems
+            : allItems.filter(item => item.item_type === currentFilter);
+
+        if (filteredItems.length === 0) {
+            container.innerHTML = `
+            <div class="text-center" style="padding: var(--space-16) 0;">
+                <p style="font-size: var(--font-size-xl); color: var(--color-text-secondary);">
+                    No saved items yet. Start creating!
+                </p>
+            </div>
+        `;
+            return;
+        }
+
+        container.innerHTML = '';
+
+        filteredItems.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'card animate-fade-in';
+            card.style.animationDelay = `${index * 0.05}s`;
+
+            let icon = '📄';
+            if (item.item_type === 'brand_name') icon = '✨';
+            if (item.item_type === 'logo') icon = '🎨';
+            if (item.item_type === 'content') icon = '📝';
+            if (item.item_type === 'sentiment') icon = '📊';
+
+            const date = new Date(item.created_at).toLocaleDateString();
+
+            // Parse metadata if available
+            let metadata = {};
+            try {
+                metadata = item.item_metadata ? JSON.parse(item.item_metadata) : {};
+            } catch (e) {
+                console.warn('Failed to parse metadata', e);
+            }
+
+            card.innerHTML = `
+            <div class="flex justify-between items-start">
+                <div style="flex: 1;">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span style="font-size: 1.5rem;">${icon}</span>
+                        <span style="background-color: var(--color-bg-elevated); padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); font-size: var(--font-size-sm); color: var(--color-accent-primary);">
+                            ${item.item_type.replace('_', ' ')}
+                        </span>
+                        <span style="color: var(--color-text-tertiary); font-size: var(--font-size-sm);">
+                            ${date}
+                        </span>
+                    </div>
+                    
+                    <div class="flex flex-col md:flex-row gap-6">
+                        ${metadata.image_url ? `
+                            <div style="flex: 0 0 120px;">
+                                <img src="${metadata.image_url}" alt="Saved Logo" style="width: 120px; height: 120px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--color-bg-elevated);">
+                            </div>
+                        ` : ''}
+                        
+                        <div style="flex: 1; background-color: var(--color-bg-tertiary); padding: var(--space-4); border-radius: var(--radius-md);">
+                            <p style="color: var(--color-text-primary); white-space: pre-wrap; margin: 0;">
+                                ${truncateText(item.content, 400)}
+                            </p>
+                            ${metadata.concept ? `
+                                <p style="margin-top: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-tertiary);">
+                                    <strong>Concept:</strong> ${truncateText(metadata.concept, 100)}
+                                </p>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col gap-2">
+                    <button onclick="deleteItem(${item.id})" class="btn btn-outline btn-sm" style="background-color: var(--color-error); border-color: var(--color-error); color: white;">
+                        Delete
+                    </button>
+                    ${metadata.image_url ? `
+                        <a href="${metadata.image_url}" download="logo.png" class="btn btn-outline btn-sm" style="text-align: center;">
+                            Get Image
+                        </a>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+
+            container.appendChild(card);
+        });
+    }
+
+    function filterItems(type) {
+        currentFilter = type;
+
+        // Update button styles
+        document.querySelectorAll('[id^="filter-"]').forEach(btn => {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-outline');
+        });
+
+        const activeBtn = document.getElementById(`filter-${type}`);
+        activeBtn.classList.remove('btn-outline');
+        activeBtn.classList.add('btn-primary');
+
+        displayItems();
+    }
+
+    async function deleteItem(itemId) {
+        if (!confirm('Are you sure you want to delete this item?')) {
+            return;
+        }
+
+        try {
+            await api.deleteSavedItem(itemId);
+            allItems = allItems.filter(item => item.id !== itemId);
+            displayItems();
+            showToast('Item deleted', 'success');
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+
+    function truncateText(text, maxLength) {
+        if (text.length <= maxLength) return text;
+        return text.substring(0, maxLength) + '...';
+    }
+</script>
+{% endblock %}

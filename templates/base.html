@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BizForge - AI-Powered Branding Platform{% endblock %}</title>
+    <meta name="description" content="{% block description %}Create stunning brand identities with AI-powered tools for naming, logos, content, and more.{% endblock %}">
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container navbar-container">
+            <a href="/" class="navbar-brand">
+                <span style="font-size: 1.5rem;">⚡</span>
+                BizForge
+            </a>
+            
+            <ul class="navbar-nav" id="navMenu">
+                <li><a href="/" class="nav-link">Home</a></li>
+                <li><a href="/brand-generator" class="nav-link">Brand Generator</a></li>
+                <li><a href="/logo-studio" class="nav-link">Logo Studio</a></li>
+                <li><a href="/content-ai" class="nav-link">Content AI</a></li>
+                <li><a href="/sentiment" class="nav-link">Sentiment</a></li>
+                <li><a href="/chat" class="nav-link">AI Chat</a></li>
+                <li><a href="/saved" class="nav-link">Saved</a></li>
+                <li id="authLinks">
+                    <a href="/login" class="btn btn-outline btn-sm">Login</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer style="background-color: var(--color-bg-secondary); padding: var(--space-8) 0; margin-top: var(--space-16); border-top: 1px solid var(--color-bg-tertiary);">
+        <div class="container text-center">
+            <p style="color: var(--color-text-tertiary); margin: 0;">
+                &copy; 2026 BizForge. Powered by AI. Built with ⚡
+            </p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="/static/js/api.js"></script>
+    <script>
+        // Update nav based on auth status
+        document.addEventListener('DOMContentLoaded', () => {
+            const authLinks = document.getElementById('authLinks');
+            
+            if (api.isAuthenticated()) {
+                authLinks.innerHTML = `
+                    <button onclick="api.logout()" class="btn btn-outline btn-sm">Logout</button>
+                `;
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

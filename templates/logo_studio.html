@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Logo Studio - BizForge{% endblock %}
+
+{% block content %}
+<section style="padding: var(--space-12) 0;">
+    <div class="container" style="max-width: 900px;">
+        <div class="text-center mb-8">
+            <h1 style="font-size: var(--font-size-4xl); margin-bottom: var(--space-4);">
+                <span style="font-size: 2.5rem; margin-right: var(--space-2);">🎨</span>
+                Logo Design Studio
+            </h1>
+            <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary);">
+                Generate professional logo concepts and brand aesthetics
+            </p>
+        </div>
+
+        <!-- Input Form -->
+        <div class="card mb-8">
+            <form id="logoForm">
+                <div class="form-group">
+                    <label for="brandName" class="form-label">Brand Name</label>
+                    <input type="text" id="brandName" class="form-input" placeholder="Your brand name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="industry" class="form-label">Industry</label>
+                    <input type="text" id="industry" class="form-input" placeholder="e.g., Technology, Fashion, Food"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="style" class="form-label">Design Style</label>
+                    <select id="style" class="form-select">
+                        <option value="modern">Modern & Minimalist</option>
+                        <option value="vintage">Vintage & Classic</option>
+                        <option value="bold">Bold & Geometric</option>
+                        <option value="organic">Organic & Natural</option>
+                        <option value="tech">Tech & Futuristic</option>
+                        <option value="playful">Playful & Creative</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                    Generate Logo Concept
+                </button>
+            </form>
+        </div>
+
+        <!-- Results -->
+        <div id="results" style="display: none;">
+            <h2 class="mb-6">Logo Concept</h2>
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    if (!requireAuth()) {
+        // Will redirect to login
+    }
+
+    document.getElementById('logoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const brandName = document.getElementById('brandName').value;
+        const industry = document.getElementById('industry').value;
+        const style = document.getElementById('style').value;
+
+        const resultsDiv = document.getElementById('results');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // Show loading
+        resultsDiv.style.display = 'block';
+        showLoading(resultsContainer);
+
+        try {
+            const data = await api.generateLogo(brandName, industry, style);
+
+            if (data.error) {
+                throw new Error(data.error);
+            }
+
+            const concept = data.concept || {};
+
+            // Display results
+            resultsContainer.innerHTML = `
+            <div class="card animate-fade-in" style="padding: var(--space-8);">
+                ${data.image_url ? `
+                    <div class="mb-8 text-center" style="background: var(--color-bg-tertiary); padding: var(--space-8); border-radius: var(--radius-xl); border: 2px dashed var(--color-bg-elevated);">
+                        <img src="${data.image_url}" alt="Generated Logo" style="max-width: 100%; height: auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-2xl); filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.2));">
+                        <p style="margin-top: var(--space-4); color: var(--color-text-tertiary); font-size: var(--font-size-sm);">AI Generated Logo Preview</p>
+                    </div>
+                ` : `
+                    <div class="mb-8 text-center" style="background: var(--color-bg-tertiary); padding: var(--space-8); border-radius: var(--radius-xl); border: 2px dashed var(--color-bg-elevated);">
+                        <div style="font-size: 4rem; margin-bottom: var(--space-4);">🎨</div>
+                        <p style="color: var(--color-text-secondary);">Image generation requires a Hugging Face Token in .env</p>
+                    </div>
+                `}
+
+                <div class="grid grid-cols-1" style="gap: var(--space-8);">
+                    <div>
+                        <h3 class="card-title" style="color: var(--color-accent-primary); font-size: var(--font-size-2xl);">Visual Concept</h3>
+                        <p class="card-body" style="font-size: var(--font-size-lg); line-height: 1.6;">${concept.concept || concept.description || 'Logo concept generated'}</p>
+                    </div>
+                    
+                    ${concept.colors ? `
+                        <div>
+                            <h4 style="margin-bottom: var(--space-4); display: flex; align-items: center; gap: 2;">
+                                <span style="color: var(--color-accent-primary);">▣</span> Color Palette
+                            </h4>
+                            <div class="flex gap-4" style="flex-wrap: wrap;">
+                                ${concept.colors.map(color => `
+                                    <div class="color-swatch-wrapper" style="text-align: center;">
+                                        <div style="width: 70px; height: 70px; background-color: ${color}; border-radius: var(--radius-lg); border: 3px solid var(--color-bg-tertiary); box-shadow: var(--shadow-md); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"></div>
+                                        <span style="display: block; margin-top: var(--space-2); font-family: monospace; font-size: var(--font-size-xs); color: var(--color-text-tertiary);">${color}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="grid grid-cols-2" style="gap: var(--space-8);">
+                        ${concept.typography ? `
+                            <div>
+                                <h4 style="margin-bottom: var(--space-4); display: flex; align-items: center; gap: 2;">
+                                    <span style="color: var(--color-accent-primary);">Aa</span> Typography
+                                </h4>
+                                <p class="card-body" style="background: var(--color-bg-tertiary); padding: var(--space-4); border-radius: var(--radius-md); border-left: 4px solid var(--color-accent-primary);">${concept.typography}</p>
+                            </div>
+                        ` : ''}
+                        
+                        ${concept.symbols ? `
+                            <div>
+                                <h4 style="margin-bottom: var(--space-4); display: flex; align-items: center; gap: 2;">
+                                    <span style="color: var(--color-accent-primary);">◈</span> Symbolic Elements
+                                </h4>
+                                <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+                                    ${concept.symbols.map(symbol => `
+                                        <span style="background: var(--color-bg-tertiary); padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); color: var(--color-text-secondary); font-size: var(--font-size-sm); border: 1px solid var(--color-bg-elevated);">${symbol}</span>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+                
+                <div class="mt-8 pt-8" style="border-top: 1px solid var(--color-bg-tertiary);">
+                    <button onclick="saveLogoConcept()" class="btn btn-primary btn-lg" style="width: 100%;">
+                        Save Complete Brand Identity
+                    </button>
+                    ${data.image_url ? `
+                        <a href="${data.image_url}" download="bizforge_logo.png" class="btn btn-outline" style="width: 100%; margin-top: var(--space-3); text-align: center;">
+                            Download Image
+                        </a>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+
+            // Store for saving
+            const savePayload = {
+                ...concept,
+                image_url: data.image_url
+            };
+            window.currentConcept = JSON.stringify(savePayload);
+
+            showToast('Logo concept generated!', 'success');
+        } catch (error) {
+            resultsContainer.innerHTML = `<p class="text-center text-error">${error.message}</p>`;
+            showToast(error.message, 'error');
+        }
+    });
+
+    async function saveLogoConcept() {
+        try {
+            await api.saveItem('logo', window.currentConcept);
+            showToast('Logo concept saved!', 'success');
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+</script>
+{% endblock %}
